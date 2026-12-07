@@ -105,8 +105,13 @@ values has already been done.
 + If using GenoSiS, this input VCF must include haplotype phasing information.
 + Only autosomes are used for either method.
 
-Note that the same set of individuals must be present in both input files with
-the same ID format and column name as given with `id_col`.
+Cohort members are only drawn from individuals in the lab values file, who must
+also be in the genotype data with the same ID format and column name as given
+with `id_col`. By default, a cohort is built for every individual in the lab
+values file. To build cohorts for a different set of individuals (e.g., all
+individuals with genotype data, including those without lab values), pass a
+TSV file with column `id` (or `id_col`) with `--ids`. These individuals must be
+in the genotype data, but don't need lab values.
 
 This stage outputs a TSV file with personalized cohort definitions, where each
 row is a cohort (see detailed description below in stage 2).
@@ -130,10 +135,11 @@ cohort members, any column names are accepted.
 + An individual cannot be in their own cohort, and each individual can only
     have one personalized cohort (no duplicates in the first column).
 
-Note that the same set of individuals must be present in both input files with
-the same ID format and column name as given with `id_col`, and the individual
-ID in the first column of the cohorts file cannot be present in the rest of
-that row (i.e., an individual cannot be in their own cohort).
+Note that all cohort members must be present in the lab values file with the
+same ID format and column name as given with `id_col`, but the individuals in
+the first column of the cohorts file don't need lab values. The individual ID
+in the first column of the cohorts file cannot be present in the rest of that
+row (i.e., an individual cannot be in their own cohort).
 
 This stage outputs a TSV file with two columns:
 
