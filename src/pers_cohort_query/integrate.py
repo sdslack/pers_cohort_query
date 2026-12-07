@@ -8,7 +8,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-
 import scipy.stats
 
 logger = logging.getLogger(__name__)

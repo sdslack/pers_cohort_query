@@ -1,17 +1,17 @@
 """Unit tests for pers_cohort_query.integrate module."""
 
-from pers_cohort_query.integrate import (
-    get_all_density_peak,
-    get_density_peak,
-    get_pers_cohort_density_peaks,
-    compute_cohort_shifts,
-    PersCohortValues,
-    ZeroVarianceError,
-)
 import numpy as np
 import pandas as pd
 import pytest
 
+from pers_cohort_query.integrate import (
+    PersCohortValues,
+    ZeroVarianceError,
+    compute_cohort_shifts,
+    get_all_density_peak,
+    get_density_peak,
+    get_pers_cohort_density_peaks,
+)
 
 # region: tests for get_density_peak
 

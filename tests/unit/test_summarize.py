@@ -1,14 +1,14 @@
 """Unit tests for pers_cohort_query.summarize module."""
 
-from pers_cohort_query.summarize import (
-    get_threshold_ends,
-    summarize_measurements,
-    summarize_warning_status,
-    summarize_shifts,
-)
 import pandas as pd
 import pytest
 
+from pers_cohort_query.summarize import (
+    get_threshold_ends,
+    summarize_measurements,
+    summarize_shifts,
+    summarize_warning_status,
+)
 
 # region: tests for get_threshold_ends
 

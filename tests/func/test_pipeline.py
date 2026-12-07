@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from helpers import requires_plink2, write_two_group_vcf
 
 from pers_cohort_query.cli import main
-from pers_cohort_query.io import load_query_inputs
 from pers_cohort_query.integrate import compute_cohort_shifts
-from helpers import requires_plink2, write_two_group_vcf
+from pers_cohort_query.io import load_query_inputs
 
 INPUT_DIR = Path(__file__).resolve().parent.parent / "data" / "input"
 
@@ -119,6 +119,53 @@ def test_cli_builds_cohorts_from_pcs(tmp_path):
     assert distances.shape == (len(ids), 5)
     written = pd.read_csv(output_path, sep="\t", dtype={"id": str})
     assert set(written["id"]) == set(ids)
+
+
+def test_cli_builds_cohorts_for_ids_from_lab_values_members(tmp_path):
+    lab_values = pd.read_csv(LAB_VALUES_PATH, sep="\t", dtype={"id": str})
+    all_ids = sorted(lab_values["id"].unique())
+    member_ids = all_ids[:30]
+    lab_values_path = tmp_path / "lab_values_subset.tsv"
+    lab_values[lab_values["id"].isin(member_ids)].to_csv(
+        lab_values_path, sep="\t", index=False
+    )
+    ids_path = tmp_path / "ids.tsv"
+    pd.DataFrame({"id": all_ids}).to_csv(ids_path, sep="\t", index=False)
+
+    main(
+        [
+            "--lab-values",
+            str(lab_values_path),
+            "--pcs",
+            str(PCS_PATH),
+            "--ids",
+            str(ids_path),
+            "--k-neighbors",
+            "4",
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+
+    cohorts = pd.read_csv(tmp_path / "cohorts.tsv", sep="\t", dtype=str)
+    assert set(cohorts["id"]) == set(all_ids)
+    assert set(cohorts.drop(columns="id").to_numpy().ravel()) <= set(member_ids)
+    written = pd.read_csv(tmp_path / "shifts.tsv", sep="\t", dtype={"id": str})
+    assert set(written["id"]) == set(all_ids)
+
+
+def test_cli_rejects_ids_with_cohorts(tmp_path):
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "--lab-values",
+                str(LAB_VALUES_PATH),
+                "--cohorts",
+                str(COHORTS_PATH),
+                "--ids",
+                str(tmp_path / "ids.tsv"),
+            ]
+        )
 
 
 @requires_plink2

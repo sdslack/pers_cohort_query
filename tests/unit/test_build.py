@@ -3,11 +3,10 @@
 import numpy as np
 import pandas as pd
 import pytest
+from helpers import requires_plink2, write_two_group_vcf
 
 from pers_cohort_query.build import build_pc_cohorts, compute_pcs
 from pers_cohort_query.io import validate_cohorts
-from helpers import requires_plink2, write_two_group_vcf
-
 
 # region: tests for compute_pcs
 
@@ -109,6 +108,26 @@ def test_build_pc_cohorts_accepts_custom_id_column():
 
     assert cohorts.columns[0] == "research_id"
     assert distances.columns[0] == "research_id"
+
+
+def test_build_pc_cohorts_builds_for_ids_from_member_ids():
+    cohorts, distances = build_pc_cohorts(
+        make_line_pcs(), 2, ids=["A", "D"], member_ids=["B", "C", "D", "E"]
+    )
+
+    assert cohorts.values.tolist() == [["A", "B", "C"], ["D", "C", "E"]]
+    assert distances.values.tolist() == [["A", 1.0, 3.0], ["D", 3.0, 4.0]]
+
+
+@pytest.mark.parametrize("subset", ["ids", "member_ids"])
+def test_build_pc_cohorts_raises_error_for_ids_not_in_pcs(subset):
+    with pytest.raises(ValueError, match=f"`{subset}` not found in PCs"):
+        build_pc_cohorts(make_line_pcs(), 2, **{subset: ["A", "Z"]})
+
+
+def test_build_pc_cohorts_raises_error_for_k_not_less_than_member_ids():
+    with pytest.raises(ValueError, match="`k_neighbors`"):
+        build_pc_cohorts(make_line_pcs(), 2, member_ids=["A", "B"])
 
 
 @pytest.mark.parametrize("k_neighbors", [1, 5, 6])
