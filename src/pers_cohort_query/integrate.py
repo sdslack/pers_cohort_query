@@ -120,13 +120,18 @@ def compute_cohort_shifts(
     *,
     id_col: str = "id",
     value_col: str = "value",
+    one_per_person: bool = False,
 ) -> pd.DataFrame:
     """Compute the shift in density between each person's cohort and the full
     lab values dataset.
 
     The shift is calculated as the overall dataset peak minus the person's
-    cohort peak. Returns one row per person with columns `id_col` and `shift`.
+    cohort peak. If `one_per_person`, each person's median value is used for
+    both peaks instead of all their values. Returns one row per person with
+    columns `id_col` and `shift`.
     """
+    if one_per_person:
+        lab_values = lab_values.groupby(id_col, as_index=False)[value_col].median()
     full_peak = get_all_density_peak(lab_values, value_col=value_col)
     cohort_peaks = get_pers_cohort_density_peaks(
         lab_values, cohorts, id_col=id_col, value_col=value_col

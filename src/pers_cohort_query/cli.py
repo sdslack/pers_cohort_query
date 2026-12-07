@@ -140,6 +140,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Name of the date column in the lab values file (default: %(default)s)",
     )
     parser.add_argument(
+        "--one-per-person",
+        action="store_true",
+        help=(
+            "Use each person's median lab value instead of all their values "
+            "for the overall and cohort density peaks. --thresholds still "
+            "summarizes all values."
+        ),
+    )
+    parser.add_argument(
         "-v",
         "--version",
         action="version",
@@ -230,7 +239,11 @@ def main(argv: list[str] | None = None) -> None:
         value_col=args.value_col,
     )
     shifts = compute_cohort_shifts(
-        lab_values, cohorts, id_col=args.id_col, value_col=args.value_col
+        lab_values,
+        cohorts,
+        id_col=args.id_col,
+        value_col=args.value_col,
+        one_per_person=args.one_per_person,
     )
 
     if args.thresholds is not None:
