@@ -157,4 +157,25 @@ def test_compute_cohort_shifts_example():
     assert isinstance(shifts["shift"].iloc[1], float)
 
 
+def test_compute_cohort_shifts_one_per_person_uses_medians():
+    measurements = pd.DataFrame(
+        {
+            "id": ["1", "1", "1", "2", "2", "3", "4"],
+            "value": [10.0, 11.0, 30.0, 20.0, 22.0, 30.0, 40.0],
+        }
+    )
+    medians = pd.DataFrame(
+        {"id": ["1", "2", "3", "4"], "value": [11.0, 21.0, 30.0, 40.0]}
+    )
+
+    cohorts = pd.DataFrame(
+        {"id": ["1", "2"], "member_1": ["2", "3"], "member_2": ["3", "4"]}
+    )
+
+    shifts = compute_cohort_shifts(measurements, cohorts, one_per_person=True)
+
+    pd.testing.assert_frame_equal(shifts, compute_cohort_shifts(medians, cohorts))
+    assert not shifts.equals(compute_cohort_shifts(measurements, cohorts))
+
+
 # endregion

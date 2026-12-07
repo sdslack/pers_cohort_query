@@ -64,6 +64,26 @@ def test_cli_writes_output_file_from_small_fixtures(tmp_path):
         assert row["shift"] == EXPECTED_SHIFTS[row["id"]]
 
 
+def test_cli_one_per_person_uses_median_values(tmp_path):
+    main(
+        [
+            "--lab-values",
+            str(LAB_VALUES_PATH),
+            "--cohorts",
+            str(COHORTS_PATH),
+            "--one-per-person",
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+
+    lab_values, cohorts = load_query_inputs(LAB_VALUES_PATH, COHORTS_PATH)
+    expected = compute_cohort_shifts(lab_values, cohorts, one_per_person=True)
+    written = pd.read_csv(tmp_path / "shifts.tsv", sep="\t", dtype={"id": str})
+    assert written["id"].tolist() == expected["id"].tolist()
+    assert written["shift"].tolist() == pytest.approx(expected["shift"].tolist())
+
+
 def test_cli_adds_summary_columns_with_thresholds(tmp_path):
     output_path = tmp_path / "shifts.tsv"
 
