@@ -9,7 +9,6 @@ from typing import cast
 
 import numpy as np
 import pandas as pd
-
 from simulate_data import (
     SEED,
     make_ids,
