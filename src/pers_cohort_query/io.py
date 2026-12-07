@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 
 def _validate_not_empty(df: pd.DataFrame, name: str) -> None:
@@ -185,7 +185,8 @@ def load_query_inputs(
     value_col: str = "value",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Load and validate the lab values and cohort input TSV files, ensuring
-    the same individuals are in both.
+    all cohort members have lab values. Individuals given a cohort don't need
+    lab values.
 
     Returns a lab values DataFrame with at least columns `id_col`, `date_col`,
     and `value_col`, and a cohorts DataFrame with at least columns `id_col` and two
@@ -202,20 +203,21 @@ def load_query_inputs(
     lab_values[date_col] = parsed_dates.dt.date
     lab_values[value_col] = parsed_values
 
-    lab_ids = set(lab_values[id_col])
     cohort_member_columns = [column for column in cohorts.columns if column != id_col]
-    cohort_ids = set(cohorts[id_col]) | set(
-        cohorts[cohort_member_columns].to_numpy().ravel()
-    )
-    missing_in_lab = cohort_ids - lab_ids
+    member_ids = set(cohorts[cohort_member_columns].to_numpy().ravel())
+    missing_in_lab = member_ids - set(lab_values[id_col])
     if missing_in_lab:
         raise ValueError(
-            f"Individuals in cohorts not found in lab values: {', '.join(missing_in_lab)}"
-        )
-    missing_in_cohort = lab_ids - cohort_ids
-    if missing_in_cohort:
-        raise ValueError(
-            f"Individuals in lab values not found in cohorts: {', '.join(missing_in_cohort)}"
+            f"Cohort members not found in lab values: {', '.join(missing_in_lab)}"
         )
 
     return lab_values, cohorts
+
+
+def load_ids(ids_path: str | Path, *, id_col: str = "id") -> list[str]:
+    """Load and validate an IDs TSV file with column `id_col`."""
+    ids = pd.read_csv(ids_path, sep="\t", dtype={id_col: str})
+    _validate_not_empty(ids, "IDs")
+    _validate_required_columns(ids, {id_col}, "IDs")
+    _validate_no_missing_values(ids, {id_col}, "IDs")
+    return ids[id_col].unique().tolist()

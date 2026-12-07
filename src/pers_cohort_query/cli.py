@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 from importlib.metadata import version
+from pathlib import Path
 
 import pandas as pd
 
@@ -12,8 +12,8 @@ from .build import (
     build_pc_cohorts,
     compute_pcs,
 )
-from .io import load_pcs, load_query_inputs, validate_pcs
 from .integrate import compute_cohort_shifts
+from .io import load_ids, load_pcs, load_query_inputs, validate_pcs
 from .summarize import summarize_shifts
 
 
@@ -56,6 +56,18 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Path to a genotypes VCF file to build cohorts from with --method. "
             "With --method pca, the PCs are also written to --output-dir."
+        ),
+    )
+    parser.add_argument(
+        "-i",
+        "--ids",
+        type=Path,
+        default=None,
+        help=(
+            "Optional path to a TSV file with column id_col listing the "
+            "individuals to build cohorts for with --pcs or --vcf (default: "
+            "individuals in --lab-values). Cohort members are always drawn "
+            "from individuals in --lab-values."
         ),
     )
     parser.add_argument(
@@ -142,6 +154,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.method == "genosis" and args.vcf is None:
         parser.error("--method genosis requires --vcf")
+    if args.ids is not None and args.cohorts is not None:
+        parser.error("--ids can't be used with --cohorts")
 
     output_dir = args.output_dir
     shifts_path = output_dir / "shifts.tsv"
@@ -157,6 +171,8 @@ def main(argv: list[str] | None = None) -> None:
         cohorts_path = output_dir / "cohorts.tsv"
         paths["cohorts output"] = cohorts_path.resolve()
         paths["cohort distances output"] = distances_path.resolve()
+        if args.ids is not None:
+            paths["--ids"] = args.ids.resolve()
         if args.pcs is not None:
             paths["--pcs"] = args.pcs.resolve()
         else:
@@ -189,8 +205,17 @@ def main(argv: list[str] | None = None) -> None:
                 validate_pcs(pcs, id_col=args.id_col)
                 pcs.to_csv(pcs_path, sep="\t", index=False)
                 print(f"Wrote PCs to {pcs_path}")
+            lab_ids = load_ids(args.lab_values, id_col=args.id_col)
+            ids = (
+                lab_ids if args.ids is None else load_ids(args.ids, id_col=args.id_col)
+            )
             built_cohorts, cohort_distances = build_pc_cohorts(
-                pcs, args.k_neighbors, id_col=args.id_col, n_pcs=args.n_pcs
+                pcs,
+                args.k_neighbors,
+                id_col=args.id_col,
+                n_pcs=args.n_pcs,
+                ids=ids,
+                member_ids=lab_ids,
             )
         built_cohorts.to_csv(cohorts_path, sep="\t", index=False)
         cohort_distances.to_csv(distances_path, sep="\t", index=False)

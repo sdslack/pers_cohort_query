@@ -2,17 +2,17 @@
 
 from datetime import date
 
-from pers_cohort_query.io import (
-    get_pc_columns,
-    load_pcs,
-    validate_lab_values,
-    validate_cohorts,
-    validate_pcs,
-    load_query_inputs,
-)
 import pandas as pd
 import pytest
 
+from pers_cohort_query.io import (
+    get_pc_columns,
+    load_pcs,
+    load_query_inputs,
+    validate_cohorts,
+    validate_lab_values,
+    validate_pcs,
+)
 
 # region: tests for validate_lab_values
 
@@ -321,20 +321,30 @@ def test_load_query_inputs_raises_error_if_error_in_cohorts(tmp_path):
         load_query_inputs(lab_values_file, cohorts_file)
 
 
-def test_load_query_inputs_raises_error_for_ids_in_cohorts_not_in_lab_values(tmp_path):
+def test_load_query_inputs_raises_error_for_members_not_in_lab_values(tmp_path):
     lab_values_file = tmp_path / "lab_values.tsv"
     lab_values_file.write_text("id\tdate\tvalue\n1\t2020-01-01\t10\n2\t2020-01-02\t20")
 
     cohorts_file = tmp_path / "cohorts.tsv"
     cohorts_file.write_text("id\tmember_1\tmember_2\n1\t2\t3\n3\t4\t5")
 
-    with pytest.raises(
-        ValueError, match="Individuals in cohorts not found in lab values"
-    ):
+    with pytest.raises(ValueError, match="Cohort members not found in lab values"):
         load_query_inputs(lab_values_file, cohorts_file)
 
 
-def test_load_query_inputs_raises_error_for_ids_in_lab_values_not_in_cohorts(tmp_path):
+def test_load_query_inputs_accepts_cohort_ids_not_in_lab_values(tmp_path):
+    lab_values_file = tmp_path / "lab_values.tsv"
+    lab_values_file.write_text("id\tdate\tvalue\n1\t2020-01-01\t10\n2\t2020-01-02\t20")
+
+    cohorts_file = tmp_path / "cohorts.tsv"
+    cohorts_file.write_text("id\tmember_1\tmember_2\n3\t1\t2")
+
+    _, cohorts = load_query_inputs(lab_values_file, cohorts_file)
+
+    assert cohorts["id"].tolist() == ["3"]
+
+
+def test_load_query_inputs_accepts_lab_values_ids_not_in_cohorts(tmp_path):
     lab_values_file = tmp_path / "lab_values.tsv"
     lab_values_file.write_text(
         "id\tdate\tvalue\n1\t2020-01-01\t10\n2\t2020-01-02\t20\n3\t2020-01-03\t30\n4\t2020-01-04\t40"
@@ -343,10 +353,10 @@ def test_load_query_inputs_raises_error_for_ids_in_lab_values_not_in_cohorts(tmp
     cohorts_file = tmp_path / "cohorts.tsv"
     cohorts_file.write_text("id\tmember_1\tmember_2\n1\t2\t3")
 
-    with pytest.raises(
-        ValueError, match="Individuals in lab values not found in cohorts"
-    ):
-        load_query_inputs(lab_values_file, cohorts_file)
+    lab_values, cohorts = load_query_inputs(lab_values_file, cohorts_file)
+
+    assert lab_values.shape == (4, 3)
+    assert cohorts.shape == (1, 3)
 
 
 def test_load_query_inputs_removes_time_information_from_dates(tmp_path):
